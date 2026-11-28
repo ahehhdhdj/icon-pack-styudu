@@ -8,8 +8,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.provider.MediaStore
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.util.Base64
 import android.view.View
 import android.webkit.ConsoleMessage
@@ -281,16 +281,8 @@ class MainActivity : AppCompatActivity() {
                             Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
                     )
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        val initialUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues())?.also {
-                                try {
-                                    contentResolver.delete(it, null, null)
-                                } catch (_: Exception) {
-                                }
-                            }
-                        } else {
-                            null
-                        }
+                        val initialUri: Uri? =
+                            Uri.parse("content://com.android.externalstorage.documents/root/downloads")
                         if (initialUri != null) {
                             putExtra(DocumentsContract.EXTRA_INITIAL_URI, initialUri)
                         }
