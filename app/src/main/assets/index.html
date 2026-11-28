@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Студия перекраски иконок</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+  :root {
+    --bg: #0c0d14;
+    --panel: #151724;
+    --panel-2: #1c1f30;
+    --border: rgba(255,255,255,0.09);
+    --text: #f3f4f8;
+    --muted: #9aa0b8;
+    --accent: #7c5cff;
+    --accent-2: #b9a4ff;
+    --ok: #34d399;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(21, 23, 36, 0.9);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button, .file-btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover, .file-btn:hover {
+    background: #252940;
+    border-color: rgba(185, 164, 255, 0.35);
+  }
+  button.primary {
+    background: linear-gradient(135deg, #6d4aff, #9575ff);
+    border-color: transparent;
+    color: #fff;
+  }
+  button.primary:hover {
+    filter: brightness(1.08);
+  }
+  button.folder-btn {
+    background: linear-gradient(135deg, #1b5e4b, #238669);
+    border-color: rgba(52, 211, 153, 0.35);
+    color: #ecfdf5;
+  }
+  button.folder-btn:hover {
+    filter: brightness(1.08);
+  }
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 18px 20px 48px;
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 920px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 12px;
+    color: var(--accent-2);
+  }
+  .dropzone {
+    border: 1.5px dashed rgba(185, 164, 255, 0.35);
+    border-radius: 14px;
+    padding: 18px 14px;
+    text-align: center;
+    background: rgba(124, 92, 255, 0.06);
+    margin-bottom: 14px;
+  }
+  .dropzone.dragover {
+    background: rgba(124, 92, 255, 0.16);
+    border-color: var(--accent-2);
+  }
+  .color-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+  .color-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .color-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  input[type="color"] {
+    width: 42px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  input[type="text"], select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    width: 100%;
+  }
+  .folder-box {
+    background: var(--panel-2);
+    border: 1px solid rgba(52, 211, 153, 0.22);
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-top: 12px;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    cursor: pointer;
+  }
+  .check-row input {
+    accent-color: var(--ok);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .preset-btn {
+    justify-content: flex-start;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1px solid rgba(255,255,255,0.25);
+    flex-shrink: 0;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 12px;
+  }
+  .icon-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+  .icon-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(185, 164, 255, 0.45);
+  }
+  .icon-thumb-wrap {
+    width: 84px;
+    height: 84px;
+    margin: 0 auto 8px;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .bg-checker {
+    background-image: linear-gradient(45deg, #2a2e42 25%, transparent 25%),
+      linear-gradient(-45deg, #2a2e42 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #2a2e42 75%),
+      linear-gradient(-45deg, transparent 75%, #2a2e42 75%);
+    background-size: 14px 14px;
+    background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+    background-color: #191c2b;
+  }
+  .bg-dark { background: #10121b; }
+  .bg-light { background: #e8eaf2; }
+  .icon-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .icon-name {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 6, 12, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal.open { display: flex; }
+  .modal-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    max-width: 520px;
+    width: 100%;
+  }
+  .compare-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 14px 0;
+  }
+  .compare-box {
+    background: var(--panel-2);
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+  }
+  .compare-box img {
+    width: 140px;
+    height: 140px;
+    object-fit: contain;
+    border-radius: 20px;
+  }
+  .status {
+    font-size: 12px;
+    color: var(--accent-2);
+    margin-top: 10px;
+    min-height: 18px;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Студия перекраски иконок</h1>
+      <div class="sub">Локальная перекраска PNG, ZIP и MTZ и пакетная установка всех иконок в одну папку</div>
+    </div>
+    <div class="btn-row">
+      <label class="file-btn">
+        Загрузить файлы / ZIP / MTZ
+        <input id="fileInput" type="file" accept=".png,.zip,.mtz,image/png,application/zip" multiple hidden />
+      </label>
+      <button id="installFolderBtn" class="folder-btn" type="button">Установить все в папку</button>
+      <button id="exportZipBtn" class="primary" type="button">Скачать ZIP (PNG)</button>
+      <button id="exportMtzBtn" type="button">Скачать MTZ</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <aside class="card">
+    <div id="dropzone" class="dropzone">
+      <div style="font-weight:700;font-size:14px;margin-bottom:4px;">Перетащите PNG, ZIP или MTZ сюда</div>
+      <div class="sub">Или нажмите «Загрузить файлы» выше. Можно добавить демо-набор для проверки.</div>
+      <div style="margin-top:10px;">
+        <button id="demoBtn" type="button">Загрузить демо-иконки</button>
+      </div>
+    </div>
+
+    <div class="card-title">Целевая палитра</div>
+
+    <div class="color-box">
+      <div class="color-top">
+        <span>Фон квадрата иконки</span>
+        <span id="bgHexBadge" style="color:var(--muted);font-family:monospace;">#463371</span>
+      </div>
+      <div class="color-controls">
+        <input id="dstBgPicker" type="color" value="#463371" />
+        <input id="dstBgText" type="text" value="#463371" maxlength="7" />
+      </div>
+    </div>
+
+    <div class="color-box">
+      <div class="color-top">
+        <span>Символ / значок внутри</span>
+        <span id="fgHexBadge" style="color:var(--muted);font-family:monospace;">#cebdfb</span>
+      </div>
+      <div class="color-controls">
+        <input id="dstFgPicker" type="color" value="#cebdfb" />
+        <input id="dstFgText" type="text" value="#cebdfb" maxlength="7" />
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:10px;">
+      <button id="swapBtn" type="button" style="flex:1;">Поменять цвета местами</button>
+      <select id="modeSelect" style="width:auto;">
+        <option value="vector">Векторная проекция</option>
+        <option value="luma">По яркости (Luma)</option>
+      </select>
+    </div>
+
+    <div class="folder-box">
+      <div class="card-title" style="margin-bottom:6px;color:var(--ok);">Установка всей пачки в одну папку</div>
+      <div class="sub" style="margin-bottom:8px;">Все перекрашенные иконки записываются одной пачкой в выбранную подпапку</div>
+      <input id="targetFolderName" type="text" value="Icons_463371_cebdfb" placeholder="Имя подпапки..." />
+      <label class="check-row">
+        <input id="packZipWithFolder" type="checkbox" />
+        <span>Также положить рядом общий ZIP-архив набора</span>
+      </label>
+      <button id="installFolderSideBtn" class="folder-btn" type="button" style="width:100%;justify-content:center;margin-top:10px;">
+        Установить все иконки в папку
+      </button>
+    </div>
+
+    <div class="card-title" style="margin-top:14px;">Быстрые пресеты</div>
+    <div class="presets">
+      <button class="preset-btn" type="button" data-bg="#463371" data-fg="#cebdfb">
+        <span class="swatch" style="background:linear-gradient(135deg,#463371 50%,#cebdfb 50%);"></span>
+        Фиолет + Лаванда
+      </button>
+      <button class="preset-btn" type="button" data-bg="#181a76" data-fg="#9ea7f5">
+        <span class="swatch" style="background:linear-gradient(135deg,#181a76 50%,#9ea7f5 50%);"></span>
+        Тёмно-синий + Сирень
+      </button>
+      <button class="preset-btn" type="button" data-bg="#152a26" data-fg="#9ef0dc">
+        <span class="swatch" style="background:linear-gradient(135deg,#152a26 50%,#9ef0dc 50%);"></span>
+        Изумруд + Мята
+      </button>
+      <button class="preset-btn" type="button" data-bg="#3b1628" data-fg="#ffb3d1">
+        <span class="swatch" style="background:linear-gradient(135deg,#3b1628 50%,#ffb3d1 50%);"></span>
+        Бордо + Розовый
+      </button>
+    </div>
+
+    <div id="statusText" class="status"></div>
+  </aside>
+
+  <section class="card">
+    <div class="toolbar">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1;">
+        <input id="searchInput" type="text" placeholder="Поиск по имени иконки..." style="max-width:240px;" />
+        <span id="countLabel" class="sub">Иконок: 0</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span class="sub">Фон сетки:</span>
+        <button type="button" class="grid-bg-btn" data-grid="bg-checker">Сетка</button>
+        <button type="button" class="grid-bg-btn" data-grid="bg-dark">Тёмный</button>
+        <button type="button" class="grid-bg-btn" data-grid="bg-light">Светлый</button>
+      </div>
+    </div>
+
+    <div id="iconsGrid" class="grid"></div>
+  </section>
+</main>
+
+<div id="compareModal" class="modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong id="modalTitle">Иконка</strong>
+      <button id="closeModalBtn" type="button">Закрыть</button>
+    </div>
+    <div class="compare-row">
+      <div class="compare-box">
+        <div class="sub" style="margin-bottom:8px;">До</div>
+        <img id="beforeImg" alt="До" />
+      </div>
+      <div class="compare-box">
+        <div class="sub" style="margin-bottom:8px;">После</div>
+        <img id="afterImg" alt="После" />
+      </div>
+    </div>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button id="downloadSingleBtn" class="primary" type="button">Скачать PNG</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SRC_BG = [223, 228, 231];
+const SRC_FG = [82, 97, 104];
+
+const state = {
+  items: [], // { name, originalDataUrl, canvas, recoloredDataUrl }
+  mtzTemplateZip: null,
+  gridClass: 'bg-checker',
+  selectedIndex: -1,
+  folderNameTouched: false
+};
+
+const fileInput = document.getElementById('fileInput');
+const dropzone = document.getElementById('dropzone');
+const dstBgPicker = document.getElementById('dstBgPicker');
+const dstBgText = document.getElementById('dstBgText');
+const dstFgPicker = document.getElementById('dstFgPicker');
+const dstFgText = document.getElementById('dstFgText');
+const bgHexBadge = document.getElementById('bgHexBadge');
+const fgHexBadge = document.getElementById('fgHexBadge');
+const swapBtn = document.getElementById('swapBtn');
+const modeSelect = document.getElementById('modeSelect');
+const searchInput = document.getElementById('searchInput');
+const countLabel = document.getElementById('countLabel');
+const iconsGrid = document.getElementById('iconsGrid');
+const statusText = document.getElementById('statusText');
+const demoBtn = document.getElementById('demoBtn');
+const installFolderBtn = document.getElementById('installFolderBtn');
+const installFolderSideBtn = document.getElementById('installFolderSideBtn');
+const targetFolderName = document.getElementById('targetFolderName');
+const packZipWithFolder = document.getElementById('packZipWithFolder');
+const exportZipBtn = document.getElementById('exportZipBtn');
+const exportMtzBtn = document.getElementById('exportMtzBtn');
+
+const compareModal = document.getElementById('compareModal');
+const modalTitle = document.getElementById('modalTitle');
+const beforeImg = document.getElementById('beforeImg');
+const afterImg = document.getElementById('afterImg');
+const closeModalBtn = document.getElementById('closeModalBtn');
+const downloadSingleBtn = document.getElementById('downloadSingleBtn');
+
+function normalizeHex(val) {
+  let s = (val || '').trim();
+  if (!s.startsWith('#')) s = '#' + s;
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+  return null;
+}
+
+function hexToRgb(hex) {
+  const h = normalizeHex(hex) || '#000000';
+  return [
+    parseInt(h.slice(1, 3), 16),
+    parseInt(h.slice(3, 5), 16),
+    parseInt(h.slice(5, 7), 16)
+  ];
+}
+
+function syncDefaultFolderName(bgHex, fgHex) {
+  if (state.folderNameTouched) return;
+  const cleanBg = (bgHex || '').replace('#', '');
+  const cleanFg = (fgHex || '').replace('#', '');
+  targetFolderName.value = `Icons_${cleanBg}_${cleanFg}`;
+}
+
+targetFolderName.addEventListener('input', () => {
+  state.folderNameTouched = targetFolderName.value.trim().length > 0;
+});
+
+function setPalette(bgHex, fgHex) {
+  const nBg = normalizeHex(bgHex);
+  const nFg = normalizeHex(fgHex);
+  if (nBg) {
+    dstBgPicker.value = nBg;
+    dstBgText.value = nBg;
+    bgHexBadge.textContent = nBg;
+  }
+  if (nFg) {
+    dstFgPicker.value = nFg;
+    dstFgText.value = nFg;
+    fgHexBadge.textContent = nFg;
+  }
+  syncDefaultFolderName(nBg || dstBgText.value, nFg || dstFgText.value);
+  recolorAll();
+}
+
+dstBgPicker.addEventListener('input', () => setPalette(dstBgPicker.value, dstFgText.value));
+dstFgPicker.addEventListener('input', () => setPalette(dstBgText.value, dstFgPicker.value));
+dstBgText.addEventListener('input', () => {
+  const h = normalizeHex(dstBgText.value);
+  if (h) setPalette(h, dstFgText.value);
+});
+dstFgText.addEventListener('input', () => {
+  const h = normalizeHex(dstFgText.value);
+  if (h) setPalette(dstBgText.value, h);
+});
+
+swapBtn.addEventListener('click', () => {
+  setPalette(dstFgText.value, dstBgText.value);
+});
+
+modeSelect.addEventListener('change', () => recolorAll());
+searchInput.addEventListener('input', () => renderGrid());
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setPalette(btn.dataset.bg, btn.dataset.fg);
+  });
+});
+
+document.querySelectorAll('.grid-bg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.gridClass = btn.dataset.grid;
+    renderGrid();
+  });
+});
+
+function recolorCanvas(sourceCanvas, dstBg, dstFg, mode) {
+  const w = sourceCanvas.width;
+  const h = sourceCanvas.height;
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const sCtx = sourceCanvas.getContext('2d');
+  const oCtx = out.getContext('2d');
+  const srcImg = sCtx.getImageData(0, 0, w, h);
+  const dstImg = oCtx.createImageData(w, h);
+  const sData = srcImg.data;
+  const dData = dstImg.data;
+
+  const vx = SRC_FG[0] - SRC_BG[0];
+  const vy = SRC_FG[1] - SRC_BG[1];
+  const vz = SRC_FG[2] - SRC_BG[2];
+  const vNorm2 = vx * vx + vy * vy + vz * vz || 1;
+
+  for (let i = 0; i < sData.length; i += 4) {
+    const r = sData[i];
+    const g = sData[i + 1];
+    const b = sData[i + 2];
+    const a = sData[i + 3];
+
+    let t;
+    if (mode === 'luma') {
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      t = Math.max(0, Math.min(1, (0.88 - lum) / 0.52));
+    } else {
+      const dr = r - SRC_BG[0];
+      const dg = g - SRC_BG[1];
+      const db = b - SRC_BG[2];
+      t = (dr * vx + dg * vy + db * vz) / vNorm2;
+      if (t < 0) t = 0;
+      if (t > 1) t = 1;
+    }
+
+    dData[i]     = Math.round(dstBg[0] * (1 - t) + dstFg[0] * t);
+    dData[i + 1] = Math.round(dstBg[1] * (1 - t) + dstFg[1] * t);
+    dData[i + 2] = Math.round(dstBg[2] * (1 - t) + dstFg[2] * t);
+    dData[i + 3] = a;
+  }
+
+  oCtx.putImageData(dstImg, 0, 0);
+  return out;
+}
+
+function recolorAll() {
+  const dstBg = hexToRgb(dstBgText.value);
+  const dstFg = hexToRgb(dstFgText.value);
+  const mode = modeSelect.value;
+
+  for (const item of state.items) {
+    if (item.name.toLowerCase() === 'icon_mask.png') {
+      item.recoloredDataUrl = item.originalDataUrl;
+    } else {
+      const c = recolorCanvas(item.canvas, dstBg, dstFg, mode);
+      item.recoloredDataUrl = c.toDataURL('image/png');
+    }
+  }
+  renderGrid();
+}
+
+function renderGrid() {
+  const q = (searchInput.value || '').trim().toLowerCase();
+  const filtered = state.items
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => !q || item.name.toLowerCase().includes(q));
+
+  countLabel.textContent = `Иконок: ${state.items.length}`;
+  iconsGrid.innerHTML = '';
+
+  for (const { item, idx } of filtered) {
+    const card = document.createElement('div');
+    card.className = 'icon-card';
+    card.addEventListener('click', () => openCompare(idx));
+
+    const wrap = document.createElement('div');
+    wrap.className = `icon-thumb-wrap ${state.gridClass}`;
+
+    const img = document.createElement('img');
+    img.src = item.recoloredDataUrl || item.originalDataUrl;
+    img.alt = item.name;
+
+    const label = document.createElement('div');
+    label.className = 'icon-name';
+    label.textContent = item.name;
+
+    wrap.appendChild(img);
+    card.appendChild(wrap);
+    card.appendChild(label);
+    iconsGrid.appendChild(card);
+  }
+}
+
+function openCompare(idx) {
+  const item = state.items[idx];
+  if (!item) return;
+  state.selectedIndex = idx;
+  modalTitle.textContent = item.name;
+  beforeImg.src = item.originalDataUrl;
+  afterImg.src = item.recoloredDataUrl || item.originalDataUrl;
+  beforeImg.className = state.gridClass;
+  afterImg.className = state.gridClass;
+  compareModal.classList.add('open');
+}
+
+closeModalBtn.addEventListener('click', () => compareModal.classList.remove('open'));
+compareModal.addEventListener('click', (e) => {
+  if (e.target === compareModal) compareModal.classList.remove('open');
+});
+
+function deliverFile(fileName, mimeType, blob) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = reader.result;
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
+      window.AndroidBridge.saveBase64File(fileName, mimeType, dataUrl, true);
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  reader.readAsDataURL(blob);
+}
+
+window.onAndroidFolderInstallResult = function(rawJson) {
+  try {
+    const res = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+    if (res && res.message) {
+      statusText.textContent = res.message;
+    }
+  } catch (_e) {
+    statusText.textContent = 'Установка в папку завершена';
+  }
+};
+
+async function triggerInstallAllToFolder() {
+  if (!state.items.length) {
+    statusText.textContent = 'Сначала загрузите иконки';
+    return;
+  }
+
+  const folderName = (targetFolderName.value || '').trim() || `Icons_${dstBgText.value.replace('#','')}_${dstFgText.value.replace('#','')}`;
+  const alsoZip = Boolean(packZipWithFolder.checked);
+
+  const payload = state.items.map(item => {
+    const dataUrl = item.recoloredDataUrl || item.originalDataUrl;
+    const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+    return { name: item.name, base64 };
+  });
+
+  if (window.AndroidBridge && typeof window.AndroidBridge.installIconsToFolder === 'function') {
+    statusText.textContent = `Выберите папку для установки ${payload.length} иконок...`;
+    window.AndroidBridge.installIconsToFolder(JSON.stringify(payload), folderName, alsoZip);
+    return;
+  }
+
+  // Fallback для браузера вне Android WebView: упаковываем все иконки в единый ZIP с именем папки
+  const zip = new JSZip();
+  const folder = zip.folder(folderName) || zip;
+  for (const item of state.items) {
+    const dataUrl = item.recoloredDataUrl || item.originalDataUrl;
+    const base64 = dataUrl.split(',')[1];
+    folder.file(item.name, base64, { base64: true });
+  }
+  const blob = await zip.generateAsync({ type: 'blob' });
+  deliverFile(`${folderName}.zip`, 'application/zip', blob);
+  statusText.textContent = `Подготовлен единый пакет ${folderName}.zip (${state.items.length} иконок)`;
+}
+
+installFolderBtn.addEventListener('click', triggerInstallAllToFolder);
+installFolderSideBtn.addEventListener('click', triggerInstallAllToFolder);
+
+downloadSingleBtn.addEventListener('click', async () => {
+  const item = state.items[state.selectedIndex];
+  if (!item) return;
+  const res = await fetch(item.recoloredDataUrl || item.originalDataUrl);
+  const blob = await res.blob();
+  deliverFile(item.name, 'image/png', blob);
+});
+
+async function addPngBlob(name, blob) {
+  const baseName = name.split('/').pop();
+  const bitmap = await createImageBitmap(blob);
+  const canvas = document.createElement('canvas');
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bitmap, 0, 0);
+  const originalDataUrl = canvas.toDataURL('image/png');
+
+  const existingIdx = state.items.findIndex(x => x.name === baseName);
+  const entry = { name: baseName, canvas, originalDataUrl, recoloredDataUrl: originalDataUrl };
+  if (existingIdx >= 0) {
+    state.items[existingIdx] = entry;
+  } else {
+    state.items.push(entry);
+  }
+}
+
+async function handleUploadedFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  statusText.textContent = 'Обработка файлов...';
+
+  for (const file of Array.from(fileList)) {
+    const lower = file.name.toLowerCase();
+    if (lower.endsWith('.png')) {
+      await addPngBlob(file.name, file);
+    } else if (lower.endsWith('.zip') || lower.endsWith('.mtz')) {
+      const zip = await JSZip.loadAsync(file);
+      const innerIconsEntry = zip.file('icons');
+      if (lower.endsWith('.mtz') && innerIconsEntry) {
+        state.mtzTemplateZip = zip;
+        const innerBytes = await innerIconsEntry.async('arraybuffer');
+        const innerZip = await JSZip.loadAsync(innerBytes);
+        for (const [entryName, entryObj] of Object.entries(innerZip.files)) {
+          if (!entryObj.dir && entryName.toLowerCase().endsWith('.png')) {
+            const b = await entryObj.async('blob');
+            await addPngBlob(entryName, b);
+          }
+        }
+      } else {
+        for (const [entryName, entryObj] of Object.entries(zip.files)) {
+          if (!entryObj.dir && entryName.toLowerCase().endsWith('.png')) {
+            const b = await entryObj.async('blob');
+            await addPngBlob(entryName, b);
+          }
+        }
+      }
+    }
+  }
+
+  recolorAll();
+  statusText.textContent = `Загружено иконок: ${state.items.length}`;
+}
+
+fileInput.addEventListener('change', (e) => handleUploadedFiles(e.target.files));
+
+dropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropzone.classList.add('dragover');
+});
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  handleUploadedFiles(e.dataTransfer.files);
+});
+
+demoBtn.addEventListener('click', async () => {
+  const samples = [
+    { name: 'notes.png', draw: (ctx) => {
+      ctx.fillStyle = '#dfe4e7'; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#8b969c'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      [56, 112, 168, 214].forEach(y => { ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(216, y); ctx.stroke(); });
+      ctx.fillStyle = '#526168';
+      ctx.beginPath(); ctx.moveTo(215, 15); ctx.lineTo(240, 40); ctx.lineTo(92, 188); ctx.lineTo(58, 198); ctx.lineTo(68, 164); ctx.closePath(); ctx.fill();
+    }},
+    { name: 'camera.png', draw: (ctx) => {
+      ctx.fillStyle = '#dfe4e7'; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#8b969c'; ctx.lineWidth = 24;
+      ctx.beginPath(); ctx.arc(128, 128, 86, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#526168';
+      ctx.beginPath(); ctx.arc(128, 128, 46, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#dfe4e7';
+      ctx.beginPath(); ctx.arc(128, 128, 14, 0, Math.PI * 2); ctx.fill();
+    }},
+    { name: 'music.png', draw: (ctx) => {
+      ctx.fillStyle = '#dfe4e7'; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#526168';
+      ctx.fillRect(142, 54, 22, 122);
+      ctx.beginPath(); ctx.roundRect(142, 46, 68, 26, 10); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(116, 180, 38, 28, -0.25, 0, Math.PI * 2); ctx.fill();
+    }},
+    { name: 'settings.png', draw: (ctx) => {
+      ctx.fillStyle = '#dfe4e7'; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#526168';
+      ctx.beginPath(); ctx.arc(128, 128, 68, 0, Math.PI * 2); ctx.fill();
+      for (let k = 0; k < 8; k++) {
+        const ang = (k * Math.PI) / 4;
+        ctx.save();
+        ctx.translate(128 + Math.cos(ang) * 74, 128 + Math.sin(ang) * 74);
+        ctx.rotate(ang);
+        ctx.fillRect(-12, -16, 24, 32);
+        ctx.restore();
+      }
+      ctx.fillStyle = '#dfe4e7';
+      ctx.beginPath(); ctx.arc(128, 128, 28, 0, Math.PI * 2); ctx.fill();
+    }}
+  ];
+
+  for (const s of samples) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    s.draw(c.getContext('2d'));
+    const b = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+    await addPngBlob(s.name, b);
+  }
+  recolorAll();
+  statusText.textContent = 'Загружены 4 демо-иконки';
+});
+
+exportZipBtn.addEventListener('click', async () => {
+  if (!state.items.length) {
+    statusText.textContent = 'Сначала загрузите иконки';
+    return;
+  }
+  const zip = new JSZip();
+  for (const item of state.items) {
+    const dataUrl = item.recoloredDataUrl || item.originalDataUrl;
+    const base64 = dataUrl.split(',')[1];
+    zip.file(item.name, base64, { base64: true });
+  }
+  const blob = await zip.generateAsync({ type: 'blob' });
+  deliverFile('recolored_icons.zip', 'application/zip', blob);
+});
+
+exportMtzBtn.addEventListener('click', async () => {
+  if (!state.items.length) {
+    statusText.textContent = 'Сначала загрузите иконки';
+    return;
+  }
+  const innerZip = new JSZip();
+  for (const item of state.items) {
+    const dataUrl = item.recoloredDataUrl || item.originalDataUrl;
+    const base64 = dataUrl.split(',')[1];
+    innerZip.file(`res/drawable-xxhdpi/${item.name}`, base64, { base64: true });
+  }
+  const innerBytes = await innerZip.generateAsync({ type: 'uint8array' });
+
+  const outerZip = state.mtzTemplateZip ? state.mtzTemplateZip : new JSZip();
+  outerZip.file('icons', innerBytes);
+  const mtzBlob = await outerZip.generateAsync({ type: 'blob' });
+  deliverFile('recolored_theme.mtz', 'application/octet-stream', mtzBlob);
+});
+</script>
+</body>
+</html>
