@@ -273,20 +273,16 @@ class MainActivity : AppCompatActivity() {
 
         runOnUiThread {
             try {
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                    addFlags(
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
-                            Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
-                    )
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        val initialUri: Uri? =
-                            Uri.parse("content://com.android.externalstorage.documents/root/downloads")
-                        if (initialUri != null) {
-                            putExtra(DocumentsContract.EXTRA_INITIAL_URI, initialUri)
-                        }
-                    }
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                intent.addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+                        Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    val downloadsUri = Uri.parse("content://com.android.externalstorage.documents/root/downloads")
+                    intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, downloadsUri)
                 }
                 folderPickerLauncher.launch(intent)
             } catch (e: Exception) {
